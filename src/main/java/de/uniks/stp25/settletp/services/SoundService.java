@@ -1,22 +1,14 @@
 package de.uniks.stp25.settletp.services;
 
 
-import de.uniks.stp25.settletp.model.enums.SoundEnum;
-import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.util.PersistenceManager;
-import java.awt.GraphicsEnvironment;
-import java.nio.file.DirectoryStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-import java.util.Random;
-import javafx.scene.media.Media;
-import javafx.scene.media.MediaPlayer;
-import javax.inject.Inject;
-import javax.inject.Singleton;
+import de.uniks.stp25.settletp.*;
+import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.util.*;
+import java.awt.*;
+import java.net.*;
+import java.util.*;
+import javafx.scene.media.*;
+import javax.inject.*;
 
 @Singleton
 public class SoundService {
@@ -40,6 +32,8 @@ public class SoundService {
 
     private double vfxVolume;
     private double musicVolume;
+
+    private MediaPlayer ttsPlayer;
 
     @Inject
     public SoundService(PersistenceManager persistenceManager) {
@@ -72,8 +66,8 @@ public class SoundService {
 
         // play new sound
         Media sound = new Media(
-                Objects.requireNonNull(getClass().getResource(soundsPath + effect.getFileName()))
-                        .toExternalForm());
+            Objects.requireNonNull(getClass().getResource(soundsPath + effect.getFileName()))
+                .toExternalForm());
         vfxPlayer = new MediaPlayer(sound);
         vfxPlayer.setOnEndOfMedia(() -> {
             vfxPlayer.stop();
@@ -92,14 +86,14 @@ public class SoundService {
 
         // check if music is currently playing
         if (musicPlayer != null &&
-                (musicPlayer.getStatus() == MediaPlayer.Status.PLAYING ||
-                        musicPlayer.getStatus() == MediaPlayer.Status.PAUSED)) {
+            (musicPlayer.getStatus() == MediaPlayer.Status.PLAYING ||
+                musicPlayer.getStatus() == MediaPlayer.Status.PAUSED)) {
             return;
         }
 
         Media sound = new Media(
-                Objects.requireNonNull(getClass().getResource(musicPath + "lobby-music.mp3"))
-                        .toExternalForm());
+            Objects.requireNonNull(getClass().getResource(musicPath + "lobby-music.mp3"))
+                .toExternalForm());
 
         musicPlayer = new MediaPlayer(sound);
         musicPlayer.setCycleCount(MediaPlayer.INDEFINITE);
@@ -114,6 +108,73 @@ public class SoundService {
             musicPlayer.dispose();
             musicPlayer = null;
         }
+    }
+
+    public void playText(String text) {
+        if (!Constants.DEV_MODE || mutedVFX || GraphicsEnvironment.isHeadless() || text.isEmpty()) {
+            if (ttsPlayer != null) {
+                ttsPlayer.stop();
+                ttsPlayer.dispose();
+            }
+            return;
+        }
+
+        char[] letters = text.toCharArray();
+        String sound = String.valueOf(text.toCharArray()[0]);
+        if (text.length() >= 3 && letters[0] == 's' && letters[1] == 'c'
+            && text.toCharArray()[2] == 'h') {
+            // sch
+            sound = "sch";
+            text = text.substring(3);
+        } else if (text.length() >= 2 && letters[0] == 'c' && letters[1] == 'h') {
+            // ch
+            sound = "ch";
+            text = text.substring(2);
+        } else if (text.length() >= 2 && letters[0] == 'i' && letters[1] == 'e') {
+            // ie to i
+            sound = "i";
+            text = text.substring(2);
+        } else if (letters[0] == 'x') {
+            // x as ks
+            sound = "k";
+            text = "s" + text.substring(1);
+        } else if (letters[0] == 'y') {
+            // y as j
+            sound = "j";
+            text = text.substring(1);
+        } else if (letters[0] == 'v') {
+            // v as f
+            sound = "f";
+            text = text.substring(1);
+        } else {
+            text = text.substring(1);
+        }
+        // remove double letters
+        if (!text.isEmpty() && sound.equals(String.valueOf(text.toCharArray()[0]))) {
+            text = text.substring(1);
+        }
+
+        playLetter(sound, text);
+    }
+
+    private void playLetter(String c, String word) {
+        URL file = getClass().getResource(
+            soundsPath + "letters/Ralf_Letter_" + c.toUpperCase() + ".mp4");
+        if (file == null) {
+            playText(word);
+            return;
+        }
+
+        Media sound = new Media(file.toExternalForm());
+        ttsPlayer = new MediaPlayer(sound);
+        ttsPlayer.setOnEndOfMedia(() -> {
+            ttsPlayer.stop();
+            ttsPlayer.dispose();
+            playText(word);
+        });
+        double soundVolume = 0.2;
+        ttsPlayer.setVolume(soundVolume);
+        ttsPlayer.play();
     }
 
     public boolean isVFXMuted() {

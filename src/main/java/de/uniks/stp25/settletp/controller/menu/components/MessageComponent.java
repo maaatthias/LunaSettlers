@@ -1,9 +1,9 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
 import de.uniks.stp25.settletp.model.Message;
-import de.uniks.stp25.settletp.model.enums.SoundEnum;
+import de.uniks.stp25.settletp.model.enums.*;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.services.SoundService;
+import de.uniks.stp25.settletp.services.*;
 import de.uniks.stp25.settletp.services.rest.MessageService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.Dialog;
@@ -80,10 +80,10 @@ public class MessageComponent extends HBox {
         ZonedDateTime utcTime = ZonedDateTime.parse(messageItem.createdAt());
         ZonedDateTime cestTime = utcTime.withZoneSameInstant(ZoneId.of("Europe/Berlin"));
 
-        if (messageText.getText().toLowerCase().replaceAll("\\s+", "").contains("ralfschumacher") &&
-            ZonedDateTime.now(ZoneId.of("Europe/Berlin")).withNano(0)
-                .isEqual(cestTime.withNano(0))) {
+        if (messageText.getText().toLowerCase().replaceAll("\\s+", "").contains("ralfschumacher")) {
             soundService.playSoundEffect(SoundEnum.MESSAGE_SOUND2);
+        } else {
+            soundService.playText(messageText.getText());
         }
 
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("HH:mm dd.MM");
