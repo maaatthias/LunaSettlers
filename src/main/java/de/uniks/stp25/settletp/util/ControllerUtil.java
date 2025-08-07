@@ -1,37 +1,25 @@
 package de.uniks.stp25.settletp.util;
 
-import de.uniks.stp25.settletp.App;
-import de.uniks.stp25.settletp.model.network.Event;
+import de.uniks.stp25.settletp.*;
+import de.uniks.stp25.settletp.model.network.*;
+import io.reactivex.rxjava3.core.*;
 import io.reactivex.rxjava3.core.Observable;
-import io.reactivex.rxjava3.disposables.Disposable;
-import java.util.Comparator;
-import java.util.function.Consumer;
-import java.util.function.Function;
-import javafx.animation.FadeTransition;
-import javafx.application.Platform;
-import javafx.collections.ObservableList;
-import javafx.collections.transformation.SortedList;
-import javafx.geometry.Orientation;
-import javafx.scene.Node;
-import javafx.scene.Scene;
-import javafx.scene.control.Hyperlink;
-import javafx.scene.control.Label;
-import javafx.scene.control.ListCell;
-import javafx.scene.control.ListView;
-import javafx.scene.control.ScrollBar;
-import javafx.scene.control.Tooltip;
-import javafx.scene.image.Image;
-import java.util.concurrent.ConcurrentHashMap;
-import javafx.scene.image.PixelReader;
-import javafx.scene.image.PixelWriter;
-import javafx.scene.image.WritableImage;
-import javafx.scene.input.KeyCombination;
-import javafx.scene.paint.Color;
-import javafx.stage.PopupWindow;
-import javafx.stage.Stage;
-import javafx.stage.Window;
-import javafx.util.Duration;
-import org.fulib.fx.FulibFxApp;
+import io.reactivex.rxjava3.disposables.*;
+import java.util.*;
+import java.util.function.*;
+import javafx.animation.*;
+import javafx.application.*;
+import javafx.collections.*;
+import javafx.collections.transformation.*;
+import javafx.geometry.*;
+import javafx.scene.*;
+import javafx.scene.control.*;
+import javafx.scene.image.*;
+import javafx.scene.input.*;
+import javafx.scene.paint.*;
+import javafx.stage.*;
+import javafx.util.*;
+import org.fulib.fx.*;
 
 public class ControllerUtil {
 
@@ -301,32 +289,9 @@ public class ControllerUtil {
      * with transparency, ~5–10 KB).  If memory ever becomes a concern this can easily be changed to
      * {@link java.lang.ref.SoftReference}s without touching the public API.
      */
-    // Use WeakHashMap so that entries are automatically removed once the original un-tinted
-    // Image instance is no longer referenced anywhere in the application. This prevents the
-    // cache from retaining dozens of identical images that were loaded multiple times via FXML
-    // (each load creates a new Image instance with the same URL).
-    // Default cache keyed by Image identity (weak) – keeps behaviour for callers that don't send
-    // an explicit cache key.
-    private static final java.util.Map<Image, java.util.Map<Color, Image>> TINT_CACHE =
-        java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
-
-    // Additional cache that can be addressed via a stable, external key – e.g. the playerId. This
-    // avoids creating duplicate tinted images when the same base texture is loaded multiple times
-    // via independent Image instances.
-    private static final java.util.Map<String, java.util.Map<Color, Image>> TINT_CACHE_BY_KEY =
-        new ConcurrentHashMap<>();
-
     public static Image tintImage(Image src, Color tint) {
         if (src == null || tint == null) {
             return src;
-        }
-
-        // Fast path: check if we have already created the tinted version
-        java.util.Map<Color, Image> inner = TINT_CACHE.computeIfAbsent(src,
-            k -> new java.util.concurrent.ConcurrentHashMap<>());
-        Image cached = inner.get(tint);
-        if (cached != null) {
-            return cached;
         }
 
         int width = (int) src.getWidth();
@@ -362,38 +327,7 @@ public class ControllerUtil {
                 writer.setColor(x, y, newC);
             }
         }
-
-        // Store in cache for subsequent calls
-        inner.put(tint, dest);
         return dest;
-    }
-
-    /**
-     * Variant of {@link #tintImage(Image, Color)} that uses an explicit, stable cache key (e.g.
-     * a player id).  This prevents duplicate tinted images when the same base texture is loaded
-     * multiple times through separate Image instances.
-     */
-    public static Image tintImage(Image src, Color tint, String cacheKey) {
-        if (src == null || tint == null) {
-            return src;
-        }
-
-        if (cacheKey == null) {
-            // Fallback to identity based cache to avoid NPE and keep old behaviour.
-            return tintImage(src, tint);
-        }
-
-        java.util.Map<Color, Image> inner = TINT_CACHE_BY_KEY.computeIfAbsent(cacheKey,
-            k -> new ConcurrentHashMap<>());
-        Image cached = inner.get(tint);
-        if (cached != null) {
-            return cached;
-        }
-
-        // No cached version – create a new tinted variant and store it.
-        Image tinted = tintImage(src, tint); // Uses the existing implementation for actual work.
-        inner.put(tint, tinted);
-        return tinted;
     }
 
     public static void fadeInTooltip(Tooltip tooltip) {

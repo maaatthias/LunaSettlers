@@ -1,5 +1,6 @@
 package de.uniks.stp25.settletp.model.cache;
 
+import de.uniks.stp25.settletp.controller.ingame.components.*;
 import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.Map;
 import de.uniks.stp25.settletp.model.enums.*;
@@ -232,6 +233,7 @@ public class ActiveGameCache {
         // Clean split cache components
         resourceCache.clean();
         boardCache.clean();
+        PlayerComponent.clearCache();
 
         // Dispose WebSocket connections
         webSocketManager.dispose();

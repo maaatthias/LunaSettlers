@@ -1,30 +1,23 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import de.uniks.stp25.settletp.model.DevelopmentCard;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
-import de.uniks.stp25.settletp.services.ActiveGameService;
-import de.uniks.stp25.settletp.util.AvatarUtil;
-import de.uniks.stp25.settletp.util.ControllerUtil;
-import java.util.ArrayList;
-import java.util.List;
-import javafx.application.Platform;
-import javafx.beans.value.ChangeListener;
-import javafx.collections.ListChangeListener;
-import javafx.collections.MapChangeListener;
-import javafx.fxml.FXML;
-import javafx.scene.control.Label;
-import javafx.scene.image.ImageView;
-import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
-import javax.inject.Inject;
-import org.fulib.fx.annotation.controller.Component;
-import org.fulib.fx.annotation.event.OnDestroy;
-import org.fulib.fx.annotation.event.OnInit;
-import org.fulib.fx.annotation.event.OnRender;
-import org.fulib.fx.annotation.param.Param;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.cache.*;
+import de.uniks.stp25.settletp.services.*;
+import de.uniks.stp25.settletp.util.*;
+import java.util.*;
+import java.util.Map;
+import javafx.application.*;
+import javafx.beans.value.*;
+import javafx.collections.*;
+import javafx.fxml.*;
+import javafx.scene.control.*;
+import javafx.scene.image.*;
+import javafx.scene.layout.*;
+import javafx.scene.paint.*;
+import javax.inject.*;
+import org.fulib.fx.annotation.controller.*;
+import org.fulib.fx.annotation.event.*;
+import org.fulib.fx.annotation.param.*;
 
 @Component(view = "PlayerComponent.fxml")
 public class PlayerComponent extends StackPane {
@@ -153,6 +146,8 @@ public class PlayerComponent extends StackPane {
         }
     }
 
+    private static final Map<String, Image> backgroundCache = new HashMap<>();
+
     @OnRender
     public void renderPlayer() {
         if (player.resources() != null) {
@@ -168,8 +163,9 @@ public class PlayerComponent extends StackPane {
         updateDevCardCount();
 
         if (player.color() != null && player.color().startsWith("#")) {
-            backgroundImage.setImage(ControllerUtil.tintImage(backgroundImage.getImage(),
-                Color.web(player.color()), player.userId()));
+            backgroundImage.setImage(backgroundCache.computeIfAbsent(player.color(),
+                c -> ControllerUtil.tintImage(backgroundImage.getImage(),
+                    Color.web(player.color()))));
         }
 
         highlightVictoryPoints(activeGameCache.getPlayers().stream()
@@ -257,6 +253,10 @@ public class PlayerComponent extends StackPane {
             activeGameCache.getCurrentPlayerProperty().removeListener(currentPlayerListener);
         }
         activeGameCache.getPlayers().removeListener(playerAddedListener);
+    }
+
+    public static void clearCache() {
+        backgroundCache.clear();
     }
 
 }
