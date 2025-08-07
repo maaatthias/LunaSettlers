@@ -21,6 +21,7 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
+import java.util.concurrent.ConcurrentHashMap;
 import javafx.scene.image.PixelReader;
 import javafx.scene.image.PixelWriter;
 import javafx.scene.image.WritableImage;
@@ -304,8 +305,16 @@ public class ControllerUtil {
     // Image instance is no longer referenced anywhere in the application. This prevents the
     // cache from retaining dozens of identical images that were loaded multiple times via FXML
     // (each load creates a new Image instance with the same URL).
+    // Default cache keyed by Image identity (weak) – keeps behaviour for callers that don't send
+    // an explicit cache key.
     private static final java.util.Map<Image, java.util.Map<Color, Image>> TINT_CACHE =
         java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    // Additional cache that can be addressed via a stable, external key – e.g. the playerId. This
+    // avoids creating duplicate tinted images when the same base texture is loaded multiple times
+    // via independent Image instances.
+    private static final java.util.Map<String, java.util.Map<Color, Image>> TINT_CACHE_BY_KEY =
+        new ConcurrentHashMap<>();
 
     public static Image tintImage(Image src, Color tint) {
         if (src == null || tint == null) {
@@ -357,6 +366,34 @@ public class ControllerUtil {
         // Store in cache for subsequent calls
         inner.put(tint, dest);
         return dest;
+    }
+
+    /**
+     * Variant of {@link #tintImage(Image, Color)} that uses an explicit, stable cache key (e.g.
+     * a player id).  This prevents duplicate tinted images when the same base texture is loaded
+     * multiple times through separate Image instances.
+     */
+    public static Image tintImage(Image src, Color tint, String cacheKey) {
+        if (src == null || tint == null) {
+            return src;
+        }
+
+        if (cacheKey == null) {
+            // Fallback to identity based cache to avoid NPE and keep old behaviour.
+            return tintImage(src, tint);
+        }
+
+        java.util.Map<Color, Image> inner = TINT_CACHE_BY_KEY.computeIfAbsent(cacheKey,
+            k -> new ConcurrentHashMap<>());
+        Image cached = inner.get(tint);
+        if (cached != null) {
+            return cached;
+        }
+
+        // No cached version – create a new tinted variant and store it.
+        Image tinted = tintImage(src, tint); // Uses the existing implementation for actual work.
+        inner.put(tint, tinted);
+        return tinted;
     }
 
     public static void fadeInTooltip(Tooltip tooltip) {

@@ -169,7 +169,7 @@ public class PlayerComponent extends StackPane {
 
         if (player.color() != null && player.color().startsWith("#")) {
             backgroundImage.setImage(ControllerUtil.tintImage(backgroundImage.getImage(),
-                Color.web(player.color())));
+                Color.web(player.color()), player.userId()));
         }
 
         highlightVictoryPoints(activeGameCache.getPlayers().stream()
