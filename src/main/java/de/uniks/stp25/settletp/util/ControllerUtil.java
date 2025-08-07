@@ -300,8 +300,12 @@ public class ControllerUtil {
      * with transparency, ~5–10 KB).  If memory ever becomes a concern this can easily be changed to
      * {@link java.lang.ref.SoftReference}s without touching the public API.
      */
+    // Use WeakHashMap so that entries are automatically removed once the original un-tinted
+    // Image instance is no longer referenced anywhere in the application. This prevents the
+    // cache from retaining dozens of identical images that were loaded multiple times via FXML
+    // (each load creates a new Image instance with the same URL).
     private static final java.util.Map<Image, java.util.Map<Color, Image>> TINT_CACHE =
-        java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+        java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
     public static Image tintImage(Image src, Color tint) {
         if (src == null || tint == null) {
