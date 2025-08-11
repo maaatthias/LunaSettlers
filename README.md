@@ -180,3 +180,13 @@ suggestions, feel free to open an issue on the project's GitHub page.
 **License**
 
 The Settlers game project is licensed under the MIT License. See the `LICENSE` file for details.
+
+**Credits**
+@MoritzD04
+@CuzImAram
+@Ruben-M-K
+@sixteenlines
+@EmilAltmann
+@SimonBecker612
+@AndreaGering
+
